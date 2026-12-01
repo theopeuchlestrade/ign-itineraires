@@ -1,13 +1,13 @@
 # Toolchain support policy
 
-Version review: 2 November 2026. LTS is used only when the upstream project
+Version review: 1 December 2026. LTS is used only when the upstream project
 actually provides that support channel. Stable is not a promise of long-term
 support.
 
 | Component | Project selection | Upstream support model |
 | --- | --- | --- |
-| Flutter | 3.47.9, revision `c197ca5199e9ee5661e865596c9c07294dfab51c` | Latest stable; no official LTS channel |
-| Dart | 3.13.7, bundled with Flutter | Latest stable minor only; no LTS channel |
+| Flutter | 3.50.1, revision `ae9b586f34a8443573f82ef57c3bf914a908cbf7` | Latest stable; no official LTS channel |
+| Dart | 3.14.0, bundled with Flutter | Latest stable minor only; no LTS channel |
 | Node.js | 24.x | Maintenance LTS through 30 April 2028 |
 | Java | 17 for Android CI and bytecode; 21 in the Linux builder | LTS release lines; use current vendor patch releases |
 | Linux CI and builder | Ubuntu 24.04 | LTS; standard security maintenance through May 2029 |
@@ -17,9 +17,15 @@ support.
 | Dart/npm packages and GitHub Actions | Lockfiles and commit-pinned actions | No universal LTS designation; review upstream releases, vulnerabilities, and compatibility |
 | macOS/Xcode and browser test tools | Hosted macOS 15 runner and stable browser | Platform/vendor release cycles, not LTS channels |
 
-Flutter and Dart are upgraded together. The Dart minimum constraint is 3.13.0
-because `web 1.1.2` requires it. Flutter is pinned in CI, the Docker builder, and
-the Linux golden-test script; update all three together. Node 24 remains on its
+Flutter and Dart are upgraded together. The Dart minimum constraint is 3.14.0,
+the Dart bundled with the pinned Flutter. Flutter is pinned in CI, the Docker
+builder,
+the Linux golden-test script, and the `environment.flutter` bound in
+`pubspec.yaml`; update all four together. The bound also keeps Dependabot's
+pub updates mergeable: Dependabot infers the Flutter version it resolves
+`pubspec.lock` with from that constraint, so without an upper bound it uses the
+newest stable Flutter and CI rejects the regenerated lockfile under
+`flutter pub get --enforce-lockfile`. Node 24 remains on its
 supported LTS line instead of requiring a new Node major for this SDK migration.
 
 The Docker builder is based on a pinned Ubuntu 24.04 image and checks out the

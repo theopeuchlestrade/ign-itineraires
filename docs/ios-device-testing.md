@@ -11,7 +11,7 @@ Program membership.
 ## Prerequisites
 
 - A Mac with a recent Xcode version and its command-line tools
-- Flutter 3.47.9, or a compatible stable release
+- Flutter 3.50.1, or a compatible stable release
 - An Apple Account added in **Xcode > Settings > Accounts**
 - An unlocked iPhone and a compatible USB cable
 - The Mac and iPhone on the same local network for wireless use
