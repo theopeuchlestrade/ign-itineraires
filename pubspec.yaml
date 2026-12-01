@@ -67,6 +67,19 @@ dev_dependencies:
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
+# Temporary: flutter_map 8.3.2 exits its world-copy loops with a labelled
+# `break` from inside a switch, which the DDC web debug compiler shipped with
+# Flutter 3.50 miscompiles — the break does not exit the loop, and every map
+# paint in a web debug build throws "Infinite loop going beyond 30 for world
+# width ...". The fork branch restructures the loops without the labelled
+# break; behaviour is identical on other compilers. Remove this override once
+# an upstream flutter_map release includes the restructure.
+dependency_overrides:
+  flutter_map:
+    git:
+      url: https://github.com/theopeuchlestrade/flutter_map.git
+      ref: fix-ddc-labeled-break-web-3.50
+
 flutter:
   uses-material-design: true
   assets:

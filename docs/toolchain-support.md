@@ -13,7 +13,7 @@ support.
 | Linux CI and builder | Ubuntu 24.04 | LTS; standard security maintenance through May 2029 |
 | Production nginx | 1.30.6, image pinned by digest | Stable branch, not an LTS guarantee |
 | Production Alpine | 3.24.3 in the pinned nginx image | Main packages supported through 1 June 2028; community packages through the next stable release |
-| Android Gradle Plugin / Gradle / Kotlin | 9.0.1 / 9.1.0 / 2.3.20 | Release-based projects, not LTS SDK channels; compatibility is verified by Android builds |
+| Android Gradle Plugin / Gradle / Kotlin | 9.0.1 / 9.3.1 / 2.3.20 | Release-based projects, not LTS SDK channels; compatibility is verified by Android builds |
 | Dart/npm packages and GitHub Actions | Lockfiles and commit-pinned actions | No universal LTS designation; review upstream releases, vulnerabilities, and compatibility |
 | macOS/Xcode and browser test tools | Hosted macOS 15 runner and stable browser | Platform/vendor release cycles, not LTS channels |
 

@@ -179,10 +179,11 @@ packages:
   flutter_map:
     dependency: "direct main"
     description:
-      name: flutter_map
-      sha256: "9bbe5472f66ae648d2ca2efbce97fcaa04e71261fabd3e062f26728222d7f767"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "fix-ddc-labeled-break-web-3.50"
+      resolved-ref: "2bba5568c173ea5bf2a1f523dd0c41b6c4957a4c"
+      url: "https://github.com/theopeuchlestrade/flutter_map.git"
+    source: git
     version: "8.3.2"
   flutter_test:
     dependency: "direct dev"
