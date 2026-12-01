@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ign_itineraires/src/app_dependencies.dart';
 import 'package:ign_itineraires/src/features/routing/presentation/routing_page.dart';
 import 'package:ign_itineraires/src/theme/app_theme.dart';

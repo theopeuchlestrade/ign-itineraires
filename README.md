@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/theopeuchlestrade/ign-itineraires/actions/workflows/ci.yml/badge.svg)](https://github.com/theopeuchlestrade/ign-itineraires/actions/workflows/ci.yml)
 [![Dependency vulnerability scan](https://github.com/theopeuchlestrade/ign-itineraires/actions/workflows/osv-scanner.yml/badge.svg)](https://github.com/theopeuchlestrade/ign-itineraires/actions/workflows/osv-scanner.yml)
-[![Flutter 3.47.9](https://img.shields.io/badge/Flutter-3.47.9-02569B.svg?logo=flutter)](https://flutter.dev)
+[![Flutter 3.50.1](https://img.shields.io/badge/Flutter-3.50.1-02569B.svg?logo=flutter)](https://flutter.dev)
 [![EUPL-1.2 License](https://img.shields.io/badge/license-EUPL--1.2-brightgreen.svg)](LICENSE)
 
 **IGN Itinéraires** is a privacy-conscious Flutter application for car and

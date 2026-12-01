@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.7
 
 # The digest currently resolves to the Cirrus Flutter stable builder. The
-# framework is then pinned to the exact Flutter 3.47.9 revision used by CI.
+# framework is then pinned to the exact Flutter 3.50.1 revision used by CI.
 FROM ghcr.io/cirruslabs/flutter:stable@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8 AS build
 WORKDIR /app
 
-ARG FLUTTER_VERSION=3.47.9
+ARG FLUTTER_VERSION=3.50.1
 ENV FLUTTER_VERSION=${FLUTTER_VERSION}
-ARG FLUTTER_REVISION=c197ca5199e9ee5661e865596c9c07294dfab51c
+ARG FLUTTER_REVISION=ae9b586f34a8443573f82ef57c3bf914a908cbf7
 
 RUN set -eux; \
     flutter_root="$(dirname "$(dirname "$(command -v flutter)")")"; \

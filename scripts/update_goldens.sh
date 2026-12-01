@@ -2,8 +2,8 @@
 set -eu
 
 readonly image="ghcr.io/cirruslabs/flutter:stable@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8"
-readonly version="3.47.9"
-readonly revision="c197ca5199e9ee5661e865596c9c07294dfab51c"
+readonly version="3.50.1"
+readonly revision="ae9b586f34a8443573f82ef57c3bf914a908cbf7"
 case "${1:-}" in
   "")
     golden_arguments="--update-goldens"

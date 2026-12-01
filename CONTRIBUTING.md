@@ -8,7 +8,7 @@ Thanks for contributing to IGN Itinéraires!
 
 ## Prerequisites
 
-- Flutter 3.47.9 or a compatible stable release
+- Flutter 3.50.1 or a compatible stable release
 - Dart 3.13.7 (supplied by Flutter; do not upgrade it separately)
 - Chrome for web development
 - Android Studio or Xcode only when working on the corresponding native target

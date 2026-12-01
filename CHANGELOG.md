@@ -58,7 +58,7 @@ initial baseline represented by the repository's root commit.
 
 ### Implementation
 
-- Updates the pinned SDK to Flutter 3.47.9 / Dart 3.13.7 and enables web
+- Updates the pinned SDK to Flutter 3.50.1 / Dart 3.14.0 and enables web
   1.1.2; uses Ubuntu 24.04 LTS for Linux CI and nginx 1.30.6 stable for the
   production container, with documented upstream support policies.
 
