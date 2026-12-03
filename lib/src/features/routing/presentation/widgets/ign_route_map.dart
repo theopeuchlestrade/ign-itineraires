@@ -120,6 +120,7 @@ class _IgnRouteMapState extends State<IgnRouteMap> {
           initialZoom: 5.5,
           minZoom: 3,
           maxZoom: 19,
+          backgroundGridOptions: null,
           interactionOptions: routeMapInteractionOptions(),
         ),
         children: [
@@ -169,9 +170,14 @@ class _IgnRouteMapState extends State<IgnRouteMap> {
                 ),
             ],
           ),
+          // Keep the existing attribution appearance with flutter_map's
+          // legacy widget, which is still provided by the official package.
+          // ignore: deprecated_member_use
           RichAttributionWidget(
+            // ignore: deprecated_member_use
             alignment: AttributionAlignment.bottomLeft,
             attributions: [
+              // ignore: deprecated_member_use
               const TextSourceAttribution('© IGN – cartes.gouv.fr'),
             ],
           ),
