@@ -688,6 +688,7 @@ class _LiveNavigationMapState extends State<_LiveNavigationMap> {
           initialRotation: _mapRotation,
           minZoom: 3,
           maxZoom: 19,
+          backgroundGridOptions: null,
           interactionOptions: routeMapInteractionOptions(),
           onMapReady: () {
             _ready = true;
@@ -781,9 +782,14 @@ class _LiveNavigationMapState extends State<_LiveNavigationMap> {
               ),
             ],
           ),
+          // Keep the existing attribution appearance with flutter_map's
+          // legacy widget, which is still provided by the official package.
+          // ignore: deprecated_member_use
           RichAttributionWidget(
+            // ignore: deprecated_member_use
             alignment: AttributionAlignment.bottomLeft,
             attributions: [
+              // ignore: deprecated_member_use
               const TextSourceAttribution('© IGN – cartes.gouv.fr'),
             ],
           ),
