@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:ign_itineraires/src/features/routing/data/search_cache.dart';
 import 'package:ign_itineraires/src/features/routing/domain/routing_models.dart';
 import 'package:ign_itineraires/src/network_endpoints.dart';
 
@@ -51,18 +52,33 @@ class GeoplateformeApi implements GeoplateformeGateway {
   GeoplateformeApi({
     http.Client? client,
     this.requestTimeout = const Duration(seconds: 20),
+    SearchCache<String, List<Place>>? searchCache,
   }) : _client = client ?? http.Client(),
-       _ownsClient = client == null;
+       _ownsClient = client == null,
+       _searchCache =
+           searchCache ??
+           SearchCache<String, List<Place>>(
+             maxEntries: 50,
+             ttl: const Duration(minutes: 5),
+           );
 
   final http.Client _client;
   final bool _ownsClient;
   final Duration requestTimeout;
+  final SearchCache<String, List<Place>> _searchCache;
   static const _host = NetworkEndpoints.geoplateformeHost;
+
+  @visibleForTesting
+  SearchCache<String, List<Place>> get searchCache => _searchCache;
 
   @override
   Future<List<Place>> searchPlaces(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 3) return const [];
+
+    final cacheKey = trimmed.toLowerCase();
+    final cached = _searchCache.get(cacheKey);
+    if (cached != null) return cached;
 
     final parameters = <String, String>{
       'text': trimmed,
@@ -79,10 +95,12 @@ class GeoplateformeApi implements GeoplateformeGateway {
     }
 
     try {
-      return (body['results'] as List<dynamic>? ?? const [])
+      final results = (body['results'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(Place.fromCompletionJson)
           .toList(growable: false);
+      _searchCache.put(cacheKey, results);
+      return results;
     } on FormatException {
       throw const GeoplateformeException(
         'Réponse inattendue du service cartes.gouv.fr.',
