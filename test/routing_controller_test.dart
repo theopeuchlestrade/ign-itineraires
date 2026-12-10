@@ -364,4 +364,30 @@ void main() {
     expect(controller.route, isNull);
     expect(controller.calculating, isFalse);
   });
+
+  test('persists the planning state after a successful calculation', () async {
+    await controller.initialize();
+    controller
+      ..setStart(parisStart)
+      ..setDestination(parisDestination);
+
+    await controller.calculate();
+
+    expect(harness.store.saveLastPlanningStateCalls, 1);
+    expect(harness.store.lastStart, parisStart);
+    expect(harness.store.lastDestination, parisDestination);
+    expect(harness.store.lastMode, TravelMode.car);
+  });
+
+  test('restores the last planning state on initialize', () async {
+    harness.store.lastStart = parisStart;
+    harness.store.lastDestination = parisDestination;
+    harness.store.lastMode = TravelMode.pedestrian;
+
+    await controller.initialize();
+
+    expect(controller.start, parisStart);
+    expect(controller.destination, parisDestination);
+    expect(controller.mode, TravelMode.pedestrian);
+  });
 }

@@ -76,6 +76,7 @@ class RoutingController extends ChangeNotifier {
         _store.loadFavorites(),
         _store.loadRecents(),
         _store.loadHistoryEnabled(),
+        _store.loadLastPlanningState(),
       ]);
       _favorites = List<Place>.unmodifiable(loaded[0] as List<Place>);
       _historyEnabled = loaded[2] as bool;
@@ -85,6 +86,10 @@ class RoutingController extends ChangeNotifier {
       if (!historyEnabled && (loaded[1] as List<RecentRoute>).isNotEmpty) {
         await _store.clearRecents();
       }
+      final lastState = loaded[3] as ({Place? start, Place? destination, TravelMode? mode});
+      if (lastState.start != null) _start = lastState.start;
+      if (lastState.destination != null) _destination = lastState.destination;
+      if (lastState.mode != null) _mode = lastState.mode!;
     } catch (_) {
       _favorites = const [];
       _recents = const [];
@@ -220,6 +225,15 @@ class RoutingController extends ChangeNotifier {
       if (generation != _calculationGeneration) return;
       _route = result;
       _clearRouteRetry();
+      try {
+        await _store.saveLastPlanningState(
+          start: selectedStart,
+          destination: selectedDestination,
+          mode: mode,
+        );
+      } catch (_) {
+        // Persistence is best-effort; the route is already displayed.
+      }
       if (historyEnabled && historyGeneration == _historyGeneration) {
         final recent = RecentRoute(
           start: selectedStart,
@@ -307,6 +321,13 @@ class RoutingController extends ChangeNotifier {
     _mode = recent.mode;
     _route = null;
     clearMessage();
+    unawaited(
+      _store.saveLastPlanningState(
+        start: recent.start,
+        destination: recent.destination,
+        mode: recent.mode,
+      ),
+    );
     _notify();
   }
 

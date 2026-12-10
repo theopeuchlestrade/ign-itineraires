@@ -21,6 +21,17 @@ abstract interface class LocalRouteStore {
   Future<bool> loadVoiceEnabled();
 
   Future<void> saveVoiceEnabled(bool enabled);
+
+  Future<({Place? start, Place? destination, TravelMode? mode})>
+  loadLastPlanningState();
+
+  Future<void> saveLastPlanningState({
+    required Place? start,
+    required Place? destination,
+    required TravelMode? mode,
+  });
+
+  Future<void> clearLastPlanningState();
 }
 
 class LocalStoreException implements Exception {
@@ -37,6 +48,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   static const _recentsKey = 'recent_routes_v1';
   static const _historyEnabledKey = 'route_history_enabled_v1';
   static const _voiceEnabledKey = 'navigation_voice_enabled_v1';
+  static const _lastPlanningStateKey = 'last_planning_state_v1';
 
   @override
   Future<List<Place>> loadFavorites() async {
@@ -106,6 +118,68 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   Future<void> saveVoiceEnabled(bool enabled) async {
     final preferences = await SharedPreferences.getInstance();
     _requireSaved(await preferences.setBool(_voiceEnabledKey, enabled));
+  }
+
+  @override
+  Future<({Place? start, Place? destination, TravelMode? mode})>
+  loadLastPlanningState() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_lastPlanningStateKey);
+    if (raw == null) {
+      return (start: null, destination: null, mode: null);
+    }
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map<String, dynamic>) {
+        return (start: null, destination: null, mode: null);
+      }
+      final startJson = json['start'];
+      final destinationJson = json['destination'];
+      final modeName = json['mode'];
+      return (
+        start: startJson is Map<String, dynamic>
+            ? Place.fromJson(startJson)
+            : null,
+        destination: destinationJson is Map<String, dynamic>
+            ? Place.fromJson(destinationJson)
+            : null,
+        mode: modeName is String
+            ? TravelMode.values.byName(modeName)
+            : null,
+      );
+    } on FormatException {
+      return (start: null, destination: null, mode: null);
+    } on TypeError {
+      return (start: null, destination: null, mode: null);
+    } on ArgumentError {
+      return (start: null, destination: null, mode: null);
+    }
+  }
+
+  @override
+  Future<void> saveLastPlanningState({
+    required Place? start,
+    required Place? destination,
+    required TravelMode? mode,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final payload = <String, Object?>{
+      'start': start?.toJson(),
+      'destination': destination?.toJson(),
+      'mode': mode?.name,
+    };
+    _requireSaved(
+      await preferences.setString(
+        _lastPlanningStateKey,
+        jsonEncode(payload),
+      ),
+    );
+  }
+
+  @override
+  Future<void> clearLastPlanningState() async {
+    final preferences = await SharedPreferences.getInstance();
+    _requireSaved(await preferences.remove(_lastPlanningStateKey));
   }
 
   Iterable<T> _decodeItems<T>(
