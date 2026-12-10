@@ -418,7 +418,10 @@ void main() {
     );
     final before = now;
     await advanceAndCalculate();
-    expect(now.difference(before), greaterThanOrEqualTo(const Duration(seconds: 2)));
+    expect(
+      now.difference(before),
+      greaterThanOrEqualTo(const Duration(seconds: 2)),
+    );
   });
 
   test('does not rate-limit search requests', () async {
