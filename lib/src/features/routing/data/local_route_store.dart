@@ -22,17 +22,18 @@ abstract interface class LocalRouteStore {
 
   Future<void> saveVoiceEnabled(bool enabled);
 
-  Future<({Place? start, Place? destination, TravelMode? mode})>
-  loadLastPlanningState();
+  Future<LastPlanningState> loadLastPlanningState();
 
-  Future<void> saveLastPlanningState({
-    required Place? start,
-    required Place? destination,
-    required TravelMode? mode,
-  });
+  Future<void> saveLastPlanningState(LastPlanningState state);
 
   Future<void> clearLastPlanningState();
 }
+
+typedef LastPlanningState = ({
+  Place? start,
+  Place? destination,
+  TravelMode? mode,
+});
 
 class LocalStoreException implements Exception {
   const LocalStoreException(this.message);
@@ -121,8 +122,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   }
 
   @override
-  Future<({Place? start, Place? destination, TravelMode? mode})>
-  loadLastPlanningState() async {
+  Future<LastPlanningState> loadLastPlanningState() async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(_lastPlanningStateKey);
     if (raw == null) {
@@ -157,16 +157,12 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   }
 
   @override
-  Future<void> saveLastPlanningState({
-    required Place? start,
-    required Place? destination,
-    required TravelMode? mode,
-  }) async {
+  Future<void> saveLastPlanningState(LastPlanningState state) async {
     final preferences = await SharedPreferences.getInstance();
     final payload = <String, Object?>{
-      'start': start?.toJson(),
-      'destination': destination?.toJson(),
-      'mode': mode?.name,
+      'start': state.start?.toJson(),
+      'destination': state.destination?.toJson(),
+      'mode': state.mode?.name,
     };
     _requireSaved(
       await preferences.setString(

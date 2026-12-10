@@ -86,7 +86,7 @@ class RoutingController extends ChangeNotifier {
       if (!historyEnabled && (loaded[1] as List<RecentRoute>).isNotEmpty) {
         await _store.clearRecents();
       }
-      final lastState = loaded[3] as ({Place? start, Place? destination, TravelMode? mode});
+      final lastState = loaded[3] as LastPlanningState;
       if (lastState.start != null) _start = lastState.start;
       if (lastState.destination != null) _destination = lastState.destination;
       if (lastState.mode != null) _mode = lastState.mode!;
@@ -226,11 +226,11 @@ class RoutingController extends ChangeNotifier {
       _route = result;
       _clearRouteRetry();
       try {
-        await _store.saveLastPlanningState(
+        await _store.saveLastPlanningState((
           start: selectedStart,
           destination: selectedDestination,
           mode: mode,
-        );
+        ));
       } catch (_) {
         // Persistence is best-effort; the route is already displayed.
       }
@@ -322,11 +322,11 @@ class RoutingController extends ChangeNotifier {
     _route = null;
     clearMessage();
     unawaited(
-      _store.saveLastPlanningState(
+      _store.saveLastPlanningState((
         start: recent.start,
         destination: recent.destination,
         mode: recent.mode,
-      ),
+      )),
     );
     _notify();
   }

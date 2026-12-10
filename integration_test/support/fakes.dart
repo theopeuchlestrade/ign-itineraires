@@ -211,23 +211,18 @@ class MemoryRouteStore implements LocalRouteStore {
   int clearLastPlanningStateCalls = 0;
 
   @override
-  Future<({Place? start, Place? destination, TravelMode? mode})>
-  loadLastPlanningState() async => (
+  Future<LastPlanningState> loadLastPlanningState() async => (
     start: lastStart,
     destination: lastDestination,
     mode: lastMode,
   );
 
   @override
-  Future<void> saveLastPlanningState({
-    required Place? start,
-    required Place? destination,
-    required TravelMode? mode,
-  }) async {
+  Future<void> saveLastPlanningState(LastPlanningState state) async {
     saveLastPlanningStateCalls++;
-    lastStart = start;
-    lastDestination = destination;
-    lastMode = mode;
+    lastStart = state.start;
+    lastDestination = state.destination;
+    lastMode = state.mode;
   }
 
   @override
