@@ -22,18 +22,20 @@ abstract interface class LocalRouteStore {
 
   Future<void> saveVoiceEnabled(bool enabled);
 
-  Future<LastPlanningState> loadLastPlanningState();
+  Future<PlanningState> loadLastPlanningState();
 
-  Future<void> saveLastPlanningState(LastPlanningState state);
+  Future<void> saveLastPlanningState(PlanningState state);
 
   Future<void> clearLastPlanningState();
 }
 
-typedef LastPlanningState = ({
-  Place? start,
-  Place? destination,
-  TravelMode? mode,
-});
+class PlanningState {
+  const PlanningState({this.start, this.destination, this.mode});
+
+  final Place? start;
+  final Place? destination;
+  final TravelMode? mode;
+}
 
 class LocalStoreException implements Exception {
   const LocalStoreException(this.message);
@@ -121,14 +123,10 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
     _requireSaved(await preferences.setBool(_voiceEnabledKey, enabled));
   }
 
-  static const _emptyState = (
-    start: null,
-    destination: null,
-    mode: null,
-  );
+  static const _emptyState = PlanningState();
 
   @override
-  Future<LastPlanningState> loadLastPlanningState() async {
+  Future<PlanningState> loadLastPlanningState() async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(_lastPlanningStateKey);
     if (raw == null) return _emptyState;
@@ -138,7 +136,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
       final startJson = json['start'];
       final destinationJson = json['destination'];
       final modeName = json['mode'];
-      return (
+      return PlanningState(
         start: startJson is Map<String, dynamic>
             ? Place.fromJson(startJson)
             : null,
@@ -157,7 +155,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   }
 
   @override
-  Future<void> saveLastPlanningState(LastPlanningState state) async {
+  Future<void> saveLastPlanningState(PlanningState state) async {
     final preferences = await SharedPreferences.getInstance();
     final payload = <String, Object?>{
       'start': state.start?.toJson(),
