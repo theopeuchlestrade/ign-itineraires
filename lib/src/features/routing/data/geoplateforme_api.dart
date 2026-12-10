@@ -53,6 +53,8 @@ class GeoplateformeApi implements GeoplateformeGateway {
     http.Client? client,
     this.requestTimeout = const Duration(seconds: 20),
     SearchCache<String, List<Place>>? searchCache,
+    this.minRouteRequestInterval = const Duration(seconds: 2),
+    DateTime Function()? now,
   }) : _client = client ?? http.Client(),
        _ownsClient = client == null,
        _searchCache =
@@ -60,12 +62,16 @@ class GeoplateformeApi implements GeoplateformeGateway {
            SearchCache<String, List<Place>>(
              maxEntries: 50,
              ttl: const Duration(minutes: 5),
-           );
+           ),
+       _now = now ?? DateTime.now;
 
   final http.Client _client;
   final bool _ownsClient;
   final Duration requestTimeout;
   final SearchCache<String, List<Place>> _searchCache;
+  final Duration minRouteRequestInterval;
+  final DateTime Function() _now;
+  DateTime? _lastRouteRequestAt;
   static const _host = NetworkEndpoints.geoplateformeHost;
 
   @visibleForTesting
@@ -115,6 +121,7 @@ class GeoplateformeApi implements GeoplateformeGateway {
     required Place destination,
     required TravelMode mode,
   }) async {
+    await _respectRouteRequestInterval();
     final uri = Uri.https(_host, '/navigation/itineraire');
     final response = await _post(uri, {
       'resource': 'bdtopo-valhalla',
@@ -157,6 +164,19 @@ class GeoplateformeApi implements GeoplateformeGateway {
 
   void close() {
     if (_ownsClient) _client.close();
+  }
+
+  Future<void> _respectRouteRequestInterval() async {
+    final last = _lastRouteRequestAt;
+    if (last == null) {
+      _lastRouteRequestAt = _now();
+      return;
+    }
+    final elapsed = _now().difference(last);
+    if (elapsed < minRouteRequestInterval) {
+      await Future<void>.delayed(minRouteRequestInterval - elapsed);
+    }
+    _lastRouteRequestAt = _now();
   }
 
   Future<http.Response> _get(Uri uri) async {
