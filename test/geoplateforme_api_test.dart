@@ -320,4 +320,40 @@ void main() {
       ),
     );
   });
+
+  test('serves repeated searches from the cache without a second HTTP call',
+      () async {
+    var calls = 0;
+    final api = GeoplateformeApi(
+      client: MockClient((request) async {
+        calls++;
+        return http.Response(
+          '{"status":"OK","results":[{"x":2.33,"y":48.86,'
+          '"fulltext":"Rue de la Paix, Paris"}]}',
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final first = await api.searchPlaces('rue de la paix');
+    final second = await api.searchPlaces('  Rue de la Paix ');
+
+    expect(calls, 1);
+    expect(second.single.label, first.single.label);
+  });
+
+  test('does not cache search errors', () async {
+    var calls = 0;
+    final api = GeoplateformeApi(
+      client: MockClient((_) async {
+        calls++;
+        return http.Response('{"status":"ERROR"}', 200);
+      }),
+    );
+
+    expect(() => api.searchPlaces('Paris'), throwsA(isA<GeoplateformeException>()));
+    expect(() => api.searchPlaces('Paris'), throwsA(isA<GeoplateformeException>()));
+    expect(calls, 2);
+  });
 }
