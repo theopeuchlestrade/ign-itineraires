@@ -29,11 +29,7 @@ abstract interface class LocalRouteStore {
   Future<void> clearLastPlanningState();
 }
 
-typedef LastPlanningState = ({
-  Place? start,
-  Place? destination,
-  TravelMode? mode,
-});
+typedef LastPlanningState = ({Place? start, Place? destination, TravelMode? mode});
 
 class LocalStoreException implements Exception {
   const LocalStoreException(this.message);
