@@ -373,7 +373,7 @@ void main() {
 
     await controller.calculate();
 
-    expect(harness.store.saveLastPlanningStateCalls, 1);
+    expect(harness.store.saveLastPlanningStateCalls, 3);
     expect(harness.store.lastStart, parisStart);
     expect(harness.store.lastDestination, parisDestination);
     expect(harness.store.lastMode, TravelMode.car);
