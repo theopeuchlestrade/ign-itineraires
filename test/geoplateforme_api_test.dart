@@ -364,4 +364,79 @@ void main() {
     );
     expect(calls, 2);
   });
+
+  test('does not rate-limit the first route request', () async {
+    final api = GeoplateformeApi(
+      client: MockClient(
+        (_) async => http.Response(
+          '{"geometry":{"type":"LineString","coordinates":'
+          '[[2.0,48.0],[3.0,49.0]]},"distance":1000,"duration":600}',
+          200,
+        ),
+      ),
+      minRouteRequestInterval: const Duration(seconds: 2),
+    );
+
+    final sw = Stopwatch()..start();
+    await api.calculateRoute(
+      start: const Place(label: 'A', latitude: 48, longitude: 2),
+      destination: const Place(label: 'B', latitude: 49, longitude: 3),
+      mode: TravelMode.car,
+    );
+    sw.stop();
+
+    expect(sw.elapsedMilliseconds, lessThan(1500));
+  });
+
+  test('spaces consecutive route requests by the minimum interval', () async {
+    final api = GeoplateformeApi(
+      client: MockClient(
+        (_) async => http.Response(
+          '{"geometry":{"type":"LineString","coordinates":'
+          '[[2.0,48.0],[3.0,49.0]]},"distance":1000,"duration":600}',
+          200,
+        ),
+      ),
+      minRouteRequestInterval: const Duration(milliseconds: 300),
+    );
+
+    final sw = Stopwatch()..start();
+    await api.calculateRoute(
+      start: const Place(label: 'A', latitude: 48, longitude: 2),
+      destination: const Place(label: 'B', latitude: 49, longitude: 3),
+      mode: TravelMode.car,
+    );
+    await api.calculateRoute(
+      start: const Place(label: 'A', latitude: 48, longitude: 2),
+      destination: const Place(label: 'B', latitude: 49, longitude: 3),
+      mode: TravelMode.car,
+    );
+    sw.stop();
+
+    expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(300));
+  });
+
+  test('does not rate-limit search requests', () async {
+    var calls = 0;
+    final api = GeoplateformeApi(
+      client: MockClient((_) async {
+        calls++;
+        return http.Response(
+          '{"status":"OK","results":[{"x":2.33,"y":48.86,'
+          '"fulltext":"Rue de la Paix, Paris"}]}',
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+      minRouteRequestInterval: const Duration(seconds: 2),
+    );
+
+    final sw = Stopwatch()..start();
+    await api.searchPlaces('Paris');
+    await api.searchPlaces('Lyon');
+    sw.stop();
+
+    expect(calls, 2);
+    expect(sw.elapsedMilliseconds, lessThan(1500));
+  });
 }
