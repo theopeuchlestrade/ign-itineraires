@@ -143,9 +143,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
         destination: destinationJson is Map<String, dynamic>
             ? Place.fromJson(destinationJson)
             : null,
-        mode: modeName is String
-            ? TravelMode.values.byName(modeName)
-            : null,
+        mode: modeName is String ? TravelMode.values.byName(modeName) : null,
       );
     } on FormatException {
       return (start: null, destination: null, mode: null);

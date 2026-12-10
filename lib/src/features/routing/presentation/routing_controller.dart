@@ -226,11 +226,12 @@ class RoutingController extends ChangeNotifier {
       _route = result;
       _clearRouteRetry();
       try {
-        await _store.saveLastPlanningState((
+        final LastPlanningState state = (
           start: selectedStart,
           destination: selectedDestination,
           mode: mode,
-        ));
+        );
+        await _store.saveLastPlanningState(state);
       } catch (_) {
         // Persistence is best-effort; the route is already displayed.
       }
@@ -321,13 +322,12 @@ class RoutingController extends ChangeNotifier {
     _mode = recent.mode;
     _route = null;
     clearMessage();
-    unawaited(
-      _store.saveLastPlanningState((
-        start: recent.start,
-        destination: recent.destination,
-        mode: recent.mode,
-      )),
+    final LastPlanningState state = (
+      start: recent.start,
+      destination: recent.destination,
+      mode: recent.mode,
     );
+    unawaited(_store.saveLastPlanningState(state));
     _notify();
   }
 
