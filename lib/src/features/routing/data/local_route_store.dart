@@ -52,6 +52,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   static const _historyEnabledKey = 'route_history_enabled_v1';
   static const _voiceEnabledKey = 'navigation_voice_enabled_v1';
   static const _lastPlanningStateKey = 'last_planning_state_v1';
+  static const _emptyState = PlanningState();
 
   @override
   Future<List<Place>> loadFavorites() async {
@@ -122,8 +123,6 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
     final preferences = await SharedPreferences.getInstance();
     _requireSaved(await preferences.setBool(_voiceEnabledKey, enabled));
   }
-
-  static const _emptyState = PlanningState();
 
   @override
   Future<PlanningState> loadLastPlanningState() async {
