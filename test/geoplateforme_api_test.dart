@@ -354,12 +354,12 @@ void main() {
       }),
     );
 
-    expect(
-      () => api.searchPlaces('Paris'),
+    await expectLater(
+      api.searchPlaces('Paris'),
       throwsA(isA<GeoplateformeException>()),
     );
-    expect(
-      () => api.searchPlaces('Paris'),
+    await expectLater(
+      api.searchPlaces('Paris'),
       throwsA(isA<GeoplateformeException>()),
     );
     expect(calls, 2);
