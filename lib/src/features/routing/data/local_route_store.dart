@@ -117,18 +117,20 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
     _requireSaved(await preferences.setBool(_voiceEnabledKey, enabled));
   }
 
+  static const LastPlanningState _emptyState = (
+    start: null,
+    destination: null,
+    mode: null,
+  );
+
   @override
   Future<LastPlanningState> loadLastPlanningState() async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(_lastPlanningStateKey);
-    if (raw == null) {
-      return (start: null, destination: null, mode: null);
-    }
+    if (raw == null) return _emptyState;
     try {
       final json = jsonDecode(raw);
-      if (json is! Map<String, dynamic>) {
-        return (start: null, destination: null, mode: null);
-      }
+      if (json is! Map<String, dynamic>) return _emptyState;
       final startJson = json['start'];
       final destinationJson = json['destination'];
       final modeName = json['mode'];
@@ -142,11 +144,11 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
         mode: modeName is String ? TravelMode.values.byName(modeName) : null,
       );
     } on FormatException {
-      return (start: null, destination: null, mode: null);
+      return _emptyState;
     } on TypeError {
-      return (start: null, destination: null, mode: null);
+      return _emptyState;
     } on ArgumentError {
-      return (start: null, destination: null, mode: null);
+      return _emptyState;
     }
   }
 
