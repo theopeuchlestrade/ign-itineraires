@@ -336,6 +336,27 @@ class _FakeStore implements LocalRouteStore {
     if (saveVoiceError case final error?) throw error;
     voiceEnabled = enabled;
   }
+
+  @override
+  Future<Place?> loadLastStart() async => null;
+
+  @override
+  Future<void> saveLastStart(Place? place) async {}
+
+  @override
+  Future<Place?> loadLastDestination() async => null;
+
+  @override
+  Future<void> saveLastDestination(Place? place) async {}
+
+  @override
+  Future<TravelMode?> loadLastMode() async => null;
+
+  @override
+  Future<void> saveLastMode(TravelMode? mode) async {}
+
+  @override
+  Future<void> clearLastPlanningState() async {}
 }
 
 class _FakeSpeech implements SpeechGateway {
