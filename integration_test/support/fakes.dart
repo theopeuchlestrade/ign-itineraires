@@ -203,6 +203,47 @@ class MemoryRouteStore implements LocalRouteStore {
     if (saveVoiceError case final error?) throw error;
     voiceEnabled = enabled;
   }
+
+  Place? lastStart;
+  Place? lastDestination;
+  TravelMode? lastMode;
+  int saveLastPlanningStateCalls = 0;
+  int clearLastPlanningStateCalls = 0;
+
+  @override
+  Future<Place?> loadLastStart() async => lastStart;
+
+  @override
+  Future<void> saveLastStart(Place? place) async {
+    saveLastPlanningStateCalls++;
+    lastStart = place;
+  }
+
+  @override
+  Future<Place?> loadLastDestination() async => lastDestination;
+
+  @override
+  Future<void> saveLastDestination(Place? place) async {
+    saveLastPlanningStateCalls++;
+    lastDestination = place;
+  }
+
+  @override
+  Future<TravelMode?> loadLastMode() async => lastMode;
+
+  @override
+  Future<void> saveLastMode(TravelMode? mode) async {
+    saveLastPlanningStateCalls++;
+    lastMode = mode;
+  }
+
+  @override
+  Future<void> clearLastPlanningState() async {
+    clearLastPlanningStateCalls++;
+    lastStart = null;
+    lastDestination = null;
+    lastMode = null;
+  }
 }
 
 class FakeSpeech implements SpeechGateway {

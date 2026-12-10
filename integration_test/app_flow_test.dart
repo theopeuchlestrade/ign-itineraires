@@ -70,12 +70,23 @@ void main() {
     await _pumpUi(tester);
     await tester.tap(find.byTooltip('Favoris'));
     await _pumpUi(tester);
-    expect(find.text(parisDestination.label), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(parisDestination.label),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byType(ModalBarrier).last);
     await _pumpUi(tester);
     await tester.tap(find.byTooltip('Trajets récents'));
     await _pumpUi(tester);
-    await tester.tap(find.text(parisDestination.label));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(parisDestination.label),
+      ),
+    );
     await _pumpUi(tester);
     await tester.tap(find.text('Calculer l’itinéraire'));
     await _pumpUi(tester);
