@@ -338,10 +338,22 @@ class _FakeStore implements LocalRouteStore {
   }
 
   @override
-  Future<PlanningState> loadLastPlanningState() async => const PlanningState();
+  Future<Place?> loadLastStart() async => null;
 
   @override
-  Future<void> saveLastPlanningState(PlanningState state) async {}
+  Future<void> saveLastStart(Place? place) async {}
+
+  @override
+  Future<Place?> loadLastDestination() async => null;
+
+  @override
+  Future<void> saveLastDestination(Place? place) async {}
+
+  @override
+  Future<TravelMode?> loadLastMode() async => null;
+
+  @override
+  Future<void> saveLastMode(TravelMode? mode) async {}
 
   @override
   Future<void> clearLastPlanningState() async {}

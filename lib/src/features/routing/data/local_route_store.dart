@@ -22,19 +22,19 @@ abstract interface class LocalRouteStore {
 
   Future<void> saveVoiceEnabled(bool enabled);
 
-  Future<PlanningState> loadLastPlanningState();
+  Future<Place?> loadLastStart();
 
-  Future<void> saveLastPlanningState(PlanningState state);
+  Future<void> saveLastStart(Place? place);
+
+  Future<Place?> loadLastDestination();
+
+  Future<void> saveLastDestination(Place? place);
+
+  Future<TravelMode?> loadLastMode();
+
+  Future<void> saveLastMode(TravelMode? mode);
 
   Future<void> clearLastPlanningState();
-}
-
-class PlanningState {
-  const PlanningState({this.start, this.destination, this.mode});
-
-  final Place? start;
-  final Place? destination;
-  final TravelMode? mode;
 }
 
 class LocalStoreException implements Exception {
@@ -51,8 +51,9 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   static const _recentsKey = 'recent_routes_v1';
   static const _historyEnabledKey = 'route_history_enabled_v1';
   static const _voiceEnabledKey = 'navigation_voice_enabled_v1';
-  static const _lastPlanningStateKey = 'last_planning_state_v1';
-  static const _emptyState = PlanningState();
+  static const _lastStartKey = 'last_planning_start_v1';
+  static const _lastDestinationKey = 'last_planning_destination_v1';
+  static const _lastModeKey = 'last_planning_mode_v1';
 
   @override
   Future<List<Place>> loadFavorites() async {
@@ -125,54 +126,96 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   }
 
   @override
-  Future<PlanningState> loadLastPlanningState() async {
+  Future<Place?> loadLastStart() async {
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(_lastPlanningStateKey);
-    if (raw == null) return _emptyState;
+    final raw = preferences.getString(_lastStartKey);
+    if (raw == null) return null;
     try {
       final json = jsonDecode(raw);
-      if (json is! Map<String, dynamic>) return _emptyState;
-      final startJson = json['start'];
-      final destinationJson = json['destination'];
-      final modeName = json['mode'];
-      return PlanningState(
-        start: startJson is Map<String, dynamic>
-            ? Place.fromJson(startJson)
-            : null,
-        destination: destinationJson is Map<String, dynamic>
-            ? Place.fromJson(destinationJson)
-            : null,
-        mode: modeName is String ? TravelMode.values.byName(modeName) : null,
-      );
+      if (json is! Map<String, dynamic>) return null;
+      return Place.fromJson(json);
     } on FormatException {
-      return _emptyState;
+      return null;
     } on TypeError {
-      return _emptyState;
+      return null;
     } on ArgumentError {
-      return _emptyState;
+      return null;
     }
   }
 
   @override
-  Future<void> saveLastPlanningState(PlanningState state) async {
+  Future<void> saveLastStart(Place? place) async {
     final preferences = await SharedPreferences.getInstance();
-    final payload = <String, Object?>{
-      'start': state.start?.toJson(),
-      'destination': state.destination?.toJson(),
-      'mode': state.mode?.name,
-    };
-    _requireSaved(
-      await preferences.setString(
-        _lastPlanningStateKey,
-        jsonEncode(payload),
-      ),
-    );
+    if (place == null) {
+      _requireSaved(await preferences.remove(_lastStartKey));
+    } else {
+      _requireSaved(
+        await preferences.setString(_lastStartKey, jsonEncode(place.toJson())),
+      );
+    }
+  }
+
+  @override
+  Future<Place?> loadLastDestination() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_lastDestinationKey);
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map<String, dynamic>) return null;
+      return Place.fromJson(json);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveLastDestination(Place? place) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (place == null) {
+      _requireSaved(await preferences.remove(_lastDestinationKey));
+    } else {
+      _requireSaved(
+        await preferences.setString(
+          _lastDestinationKey,
+          jsonEncode(place.toJson()),
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<TravelMode?> loadLastMode() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_lastModeKey);
+    if (raw == null) return null;
+    try {
+      return TravelMode.values.byName(raw);
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveLastMode(TravelMode? mode) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (mode == null) {
+      _requireSaved(await preferences.remove(_lastModeKey));
+    } else {
+      _requireSaved(await preferences.setString(_lastModeKey, mode.name));
+    }
   }
 
   @override
   Future<void> clearLastPlanningState() async {
     final preferences = await SharedPreferences.getInstance();
-    _requireSaved(await preferences.remove(_lastPlanningStateKey));
+    await preferences.remove(_lastStartKey);
+    await preferences.remove(_lastDestinationKey);
+    await preferences.remove(_lastModeKey);
   }
 
   Iterable<T> _decodeItems<T>(
