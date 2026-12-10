@@ -29,7 +29,11 @@ abstract interface class LocalRouteStore {
   Future<void> clearLastPlanningState();
 }
 
-typedef LastPlanningState = ({Place? start, Place? destination, TravelMode? mode});
+typedef LastPlanningState = ({
+  Place? start,
+  Place? destination,
+  TravelMode? mode,
+});
 
 class LocalStoreException implements Exception {
   const LocalStoreException(this.message);
@@ -117,7 +121,7 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
     _requireSaved(await preferences.setBool(_voiceEnabledKey, enabled));
   }
 
-  static const LastPlanningState _emptyState = (
+  static const _emptyState = (
     start: null,
     destination: null,
     mode: null,
