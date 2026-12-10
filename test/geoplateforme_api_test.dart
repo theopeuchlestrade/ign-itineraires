@@ -389,7 +389,6 @@ void main() {
   });
 
   test('spaces consecutive route requests by the minimum interval', () async {
-    var now = DateTime.utc(2026, 1, 1, 12);
     final api = GeoplateformeApi(
       client: MockClient(
         (_) async => http.Response(
@@ -398,30 +397,23 @@ void main() {
           200,
         ),
       ),
-      minRouteRequestInterval: const Duration(seconds: 2),
-      now: () => now,
+      minRouteRequestInterval: const Duration(milliseconds: 300),
     );
 
-    Future<void> advanceAndCalculate() async {
-      now = now.add(const Duration(seconds: 1));
-      await api.calculateRoute(
-        start: const Place(label: 'A', latitude: 48, longitude: 2),
-        destination: const Place(label: 'B', latitude: 49, longitude: 3),
-        mode: TravelMode.car,
-      );
-    }
-
+    final sw = Stopwatch()..start();
     await api.calculateRoute(
       start: const Place(label: 'A', latitude: 48, longitude: 2),
       destination: const Place(label: 'B', latitude: 49, longitude: 3),
       mode: TravelMode.car,
     );
-    final before = now;
-    await advanceAndCalculate();
-    expect(
-      now.difference(before),
-      greaterThanOrEqualTo(const Duration(seconds: 2)),
+    await api.calculateRoute(
+      start: const Place(label: 'A', latitude: 48, longitude: 2),
+      destination: const Place(label: 'B', latitude: 49, longitude: 3),
+      mode: TravelMode.car,
     );
+    sw.stop();
+
+    expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(300));
   });
 
   test('does not rate-limit search requests', () async {
