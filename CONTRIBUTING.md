@@ -59,6 +59,17 @@ Run live contract tests separately because they contact public services:
 flutter test test/live --tags live --concurrency=1
 ```
 
+### Mobile Guidance Tests (local only)
+
+The CI validates the web build only — the project ships as a web demo on GitHub
+Pages. Mobile builds and on-device guidance journeys are left to contributors.
+If your change touches guidance (`navigation_*`, `guidance_replay_test`), run
+the deterministic replay on a local emulator or simulator:
+
+```sh
+flutter test integration_test/guidance_replay_test.dart -d <emulator-or-simulator-id>
+```
+
 ### Golden Images
 
 Golden references are canonical on Linux. Update them through the pinned container instead of accepting platform-specific macOS rendering:
