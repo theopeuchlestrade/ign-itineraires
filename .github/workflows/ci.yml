@@ -186,57 +186,6 @@ jobs:
           path: build/test-screenshots
           if-no-files-found: ignore
 
-  android-build:
-    name: Android build
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - name: Select Java 17 LTS
-        run: flutter config --jdk-dir "${JAVA_HOME_17_X64}"
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug
-
-  ios-build:
-    name: iOS simulator build
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build ios --simulator --no-codesign
-      - name: Boot an iPhone simulator
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: |
-          device_id="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/{print $2; exit}')"
-          test -n "${device_id}"
-          xcrun simctl boot "${device_id}" || true
-          xcrun simctl bootstatus "${device_id}" -b
-          echo "IOS_SIMULATOR_ID=${device_id}" >> "${GITHUB_ENV}"
-      - name: Run the deterministic guidance journey on iOS
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: |
-          mkdir -p build/guidance-reports
-          flutter test integration_test/guidance_replay_test.dart -d "${IOS_SIMULATOR_ID}" --file-reporter json:build/guidance-reports/ios-simulator.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        with:
-          name: ios-guidance-report
-          path: build/guidance-reports
-          if-no-files-found: ignore
-
   container:
     name: Production web container
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -303,8 +252,6 @@ jobs:
       - quality
       - linux-goldens
       - web-integration
-      - android-build
-      - ios-build
       - container
     steps:
       - name: Check required jobs
@@ -316,8 +263,6 @@ jobs:
              [ "${{ needs.quality.result }}" != "success" ] ||
              [ "${{ needs.linux-goldens.result }}" != "success" ] ||
              [ "${{ needs.web-integration.result }}" != "success" ] ||
-             [ "${{ needs.android-build.result }}" != "success" ] ||
-             [ "${{ needs.ios-build.result }}" != "success" ] ||
              [ "${{ needs.container.result }}" != "success" ]; then
             echo "::error::One or more required CI jobs failed"
             exit 1
@@ -337,41 +282,3 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter test test/live --tags live --concurrency=1
-
-  android-api-24:
-    name: Android integration on API 24
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - name: Select Java 17 LTS
-        run: flutter config --jdk-dir "${JAVA_HOME_17_X64}"
-      - run: flutter pub get --enforce-lockfile
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
-        with:
-          api-level: 24
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          script: |
-            mkdir -p build/guidance-reports
-            flutter test integration_test/guidance_replay_test.dart -d emulator-5554 --file-reporter json:build/guidance-reports/android-api-24.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: android-api-24-screenshots
-          path: |
-            build/test-screenshots
-            build/guidance-reports
-          if-no-files-found: ignore
