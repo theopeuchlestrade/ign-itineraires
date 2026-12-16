@@ -23,6 +23,9 @@ enum GeoplateformeFailureKind {
   rateLimited,
   serviceUnavailable,
   timeout,
+  dns,
+  connectionRefused,
+  ssl,
   offline,
   invalidResponse,
 }
@@ -223,16 +226,55 @@ class GeoplateformeApi implements GeoplateformeGateway {
       }
       return response;
     } on TimeoutException {
-      throw const GeoplateformeException(
-        'Le service cartes.gouv.fr met trop de temps à répondre.',
-        kind: GeoplateformeFailureKind.timeout,
-      );
-    } on http.ClientException {
-      throw const GeoplateformeException(
-        'Connexion impossible. Vérifiez votre accès à Internet.',
-        kind: GeoplateformeFailureKind.offline,
+      throw _timeout;
+    } on http.ClientException catch (error) {
+      throw _networkFailure(error.message);
+    }
+  }
+
+  static const _timeout = GeoplateformeException(
+    'Le service cartes.gouv.fr met trop de temps à répondre.',
+    kind: GeoplateformeFailureKind.timeout,
+  );
+
+  // Browser clients may only expose "Failed to fetch". Keep the generic
+  // fallback unless the transport provides a more specific diagnostic.
+  static GeoplateformeException _networkFailure(String message) {
+    final detail = message.toLowerCase();
+    if (detail.contains('timed out') || detail.contains('timeout')) {
+      return _timeout;
+    }
+    if (detail.contains('failed host lookup') ||
+        detail.contains('name_not_resolved') ||
+        detail.contains('enotfound') ||
+        detail.contains('dns')) {
+      return const GeoplateformeException(
+        'Adresse du service introuvable (DNS). Vérifiez votre connexion.',
+        kind: GeoplateformeFailureKind.dns,
       );
     }
+    if (detail.contains('connection refused') ||
+        detail.contains('connection_refused') ||
+        detail.contains('econnrefused')) {
+      return const GeoplateformeException(
+        'Le service cartes.gouv.fr refuse la connexion. Réessayez plus tard.',
+        kind: GeoplateformeFailureKind.connectionRefused,
+      );
+    }
+    if (detail.contains('certificate') ||
+        detail.contains('err_cert_') ||
+        detail.contains('ssl') ||
+        detail.contains('tls') ||
+        detail.contains('handshake')) {
+      return const GeoplateformeException(
+        'Connexion sécurisée impossible. Vérifiez la date et l’heure de votre appareil.',
+        kind: GeoplateformeFailureKind.ssl,
+      );
+    }
+    return const GeoplateformeException(
+      'Connexion impossible. Vérifiez votre accès à Internet.',
+      kind: GeoplateformeFailureKind.offline,
+    );
   }
 
   Map<String, dynamic> _decodeObject(http.Response response) {
