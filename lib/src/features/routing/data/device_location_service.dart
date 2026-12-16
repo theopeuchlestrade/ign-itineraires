@@ -86,11 +86,66 @@ class DeviceLocationService implements DeviceLocationGateway {
   @override
   Stream<NavigationPosition> watchPositions(TravelMode mode) {
     unawaited(_refreshPrecision(force: true));
-    return Geolocator.getPositionStream(locationSettings: _settings(mode))
-        .asyncMap((position) async {
-          final precision = await _refreshPrecision();
-          return _fromGeolocator(position, precision: precision);
-        });
+    return _adaptivePositions(mode).asyncMap((position) async {
+      final precision = await _refreshPrecision();
+      return _fromGeolocator(position, precision: precision);
+    });
+  }
+
+  Stream<Position> _adaptivePositions(TravelMode mode) {
+    return Stream.multi((output) {
+      var slowFixes = 0;
+      var stationary = false;
+      var cancelled = false;
+      Timer? nextWatch;
+      late StreamSubscription<Position> subscription;
+
+      void start() {
+        subscription =
+            Geolocator.getPositionStream(
+              locationSettings: _settings(mode, stationary: stationary),
+            ).listen(
+              (fix) async {
+                // Deliver transition fixes too, including potential arrivals.
+                output.add(fix);
+                final slow = fix.speed >= 0 && fix.speed < 0.5;
+                slowFixes = slow ? slowFixes + 1 : 0;
+                final next = slowFixes >= 3;
+                // Browsers cannot configure a watch interval. Release the
+                // watch between stationary fixes and request a fresh fix.
+                final waitForNextFix = kIsWeb && next;
+                if (stationary == next && !waitForNextFix) return;
+                stationary = next;
+                // Geolocator caches its stream until the last listener detaches.
+                try {
+                  await subscription.cancel();
+                  if (cancelled) return;
+                  if (waitForNextFix) {
+                    nextWatch = Timer(const Duration(seconds: 3), start);
+                  } else {
+                    start();
+                  }
+                } catch (error, stack) {
+                  if (!cancelled) {
+                    output.addError(error, stack);
+                    output.close();
+                  }
+                }
+              },
+              onError: output.addError,
+              onDone: output.close,
+            );
+      }
+
+      output.onCancel = () {
+        cancelled = true;
+        nextWatch?.cancel();
+        return subscription.cancel();
+      };
+      output.onPause = () => subscription.pause();
+      output.onResume = () => subscription.resume();
+      start();
+    });
   }
 
   @override
@@ -99,14 +154,18 @@ class DeviceLocationService implements DeviceLocationGateway {
   @override
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
-  LocationSettings _settings(TravelMode? mode, {Duration? timeLimit}) {
+  LocationSettings _settings(
+    TravelMode? mode, {
+    Duration? timeLimit,
+    bool stationary = false,
+  }) {
     final navigation = mode != null;
     final accuracy = navigation
         ? LocationAccuracy.bestForNavigation
         : LocationAccuracy.high;
     final distanceFilter = switch (mode) {
-      TravelMode.pedestrian => 3,
-      TravelMode.car => 5,
+      TravelMode.pedestrian => stationary ? 6 : 3,
+      TravelMode.car => stationary ? 10 : 5,
       null => 0,
     };
     if (kIsWeb) {
@@ -121,7 +180,9 @@ class DeviceLocationService implements DeviceLocationGateway {
       TargetPlatform.android => AndroidSettings(
         accuracy: accuracy,
         distanceFilter: distanceFilter,
-        intervalDuration: navigation ? const Duration(seconds: 1) : null,
+        intervalDuration: navigation
+            ? Duration(seconds: stationary ? 3 : 1)
+            : null,
         timeLimit: timeLimit,
       ),
       TargetPlatform.iOS || TargetPlatform.macOS => AppleSettings(

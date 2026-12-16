@@ -118,6 +118,45 @@ void main() {
     },
   );
 
+  for (final mode in TravelMode.values) {
+    test('adapts $mode guidance after three consecutive slow fixes', () async {
+      final source = StreamController<Position>.broadcast();
+      platform.positionStream = source;
+      final fixes = <NavigationPosition>[];
+      final subscription = service.watchPositions(mode).listen(fixes.add);
+      final normal = mode == TravelMode.car ? 5 : 3;
+      Future<void> send(double speed) async {
+        source.add(_FakeGeolocator.positionAt(DateTime.now(), speed: speed));
+        await _flushAsync();
+      }
+
+      for (final speed in [0.1, 0.0, -1.0, 0.0, 0.4]) {
+        await send(speed);
+        expect(platform.lastSettings?.distanceFilter, normal);
+      }
+      await send(0);
+      expect(platform.lastSettings?.distanceFilter, normal * 2);
+      await send(0.2);
+      expect(platform.streamStarts, 2);
+      await send(0.5);
+      expect(platform.lastSettings?.distanceFilter, normal);
+      expect(platform.streamStarts, 3);
+      expect(fixes.map((fix) => fix.speedMetersPerSecond), [
+        0.1,
+        0,
+        0,
+        0,
+        0.4,
+        0,
+        0.2,
+        0.5,
+      ]);
+      await subscription.cancel();
+      expect(source.hasListener, isFalse);
+      await source.close();
+    });
+  }
+
   test('uses distinct distance filters for walking and driving', () async {
     service.watchPositions(TravelMode.pedestrian).listen((_) {});
     expect(platform.lastSettings?.distanceFilter, 3);
@@ -154,6 +193,7 @@ class _FakeGeolocator extends GeolocatorPlatform {
   LocationPermission requestedPermission = LocationPermission.whileInUse;
   Object? positionError;
   int requestCalls = 0;
+  int streamStarts = 0;
   int locationAccuracyCalls = 0;
   LocationSettings? lastSettings;
   LocationAccuracyStatus accuracyStatus = LocationAccuracyStatus.precise;
@@ -190,21 +230,23 @@ class _FakeGeolocator extends GeolocatorPlatform {
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
     lastSettings = locationSettings;
+    streamStarts++;
     return positionStream?.stream ?? Stream.value(_position);
   }
 
-  static Position positionAt(DateTime timestamp) => Position(
-    latitude: 48.8566,
-    longitude: 2.3522,
-    timestamp: timestamp,
-    accuracy: 4,
-    altitude: 35,
-    altitudeAccuracy: 2,
-    heading: 90,
-    headingAccuracy: 3,
-    speed: 2,
-    speedAccuracy: 1,
-  );
+  static Position positionAt(DateTime timestamp, {double speed = 2}) =>
+      Position(
+        latitude: 48.8566,
+        longitude: 2.3522,
+        timestamp: timestamp,
+        accuracy: 4,
+        altitude: 35,
+        altitudeAccuracy: 2,
+        heading: 90,
+        headingAccuracy: 3,
+        speed: speed,
+        speedAccuracy: 1,
+      );
 
   static final Position _position = positionAt(DateTime.now());
 }
