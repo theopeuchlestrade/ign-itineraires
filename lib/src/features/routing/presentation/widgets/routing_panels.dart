@@ -15,6 +15,24 @@ class _PlannerPanel extends StatelessWidget {
   final VoidCallback onShowPrivacy;
   final VoidCallback onOpenLegalNotice;
 
+  Future<void> _copyRoute(BuildContext context) async {
+    final link = RouteLink(
+      controller.start!,
+      controller.destination!,
+      controller.mode,
+    );
+    var message = 'Lien de l’itinéraire copié.';
+    try {
+      await Clipboard.setData(ClipboardData(text: link.toUri().toString()));
+    } catch (_) {
+      message = 'Impossible de copier le lien.';
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -126,6 +144,15 @@ class _PlannerPanel extends StatelessWidget {
                   : controller.toggleDestinationFavorite,
               onStartNavigation: onStartNavigation,
               onLaunchExternal: onLaunchExternal,
+            ),
+            TextButton.icon(
+              onPressed: () => _copyRoute(context),
+              icon: const Icon(Icons.link),
+              label: const Text('Copier le lien de l’itinéraire'),
+            ),
+            Text(
+              'Le lien contient les coordonnées du départ et de l’arrivée.',
+              style: theme.textTheme.bodySmall,
             ),
           ],
           const SizedBox(height: 24),
