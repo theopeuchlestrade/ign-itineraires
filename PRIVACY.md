@@ -27,6 +27,11 @@ off-route recalculation is necessary.
 
 Search does not transmit the current position to rank results. Route calculation uses a `POST` request so that coordinates do not appear in the URL.
 
+Copying a route link puts both coordinates and the travel mode on the
+clipboard. Anyone with the link can read them. Opening it sends these query
+parameters to GitHub Pages and may leave them in browser history. The link
+pre-fills the planner. Calculation requires a separate action.
+
 ## Data Stored on Device
 
 - Up to twenty favorite destinations;

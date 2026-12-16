@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ign_itineraires/src/features/routing/data/navigation_launcher.dart';
 import 'package:ign_itineraires/src/app_dependencies.dart';
+import 'package:ign_itineraires/src/features/routing/domain/route_link.dart';
 import 'package:ign_itineraires/src/features/routing/domain/routing_models.dart';
 import 'package:ign_itineraires/src/features/routing/presentation/navigation_page.dart';
 import 'package:ign_itineraires/src/features/routing/presentation/routing_controller.dart';
@@ -35,7 +37,7 @@ class _RoutingPageState extends State<RoutingPage> {
       widget.dependencies.location,
       widget.dependencies.store,
     );
-    _controller.initialize();
+    _controller.initialize(link: kIsWeb ? RouteLink.tryParse(Uri.base) : null);
   }
 
   @override

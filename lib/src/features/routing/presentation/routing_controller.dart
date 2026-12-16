@@ -5,6 +5,7 @@ import 'package:ign_itineraires/src/features/routing/data/device_location_servic
 import 'package:ign_itineraires/src/features/routing/data/geoplateforme_api.dart';
 import 'package:ign_itineraires/src/features/routing/data/local_route_store.dart';
 import 'package:ign_itineraires/src/features/routing/domain/navigation_models.dart';
+import 'package:ign_itineraires/src/features/routing/domain/route_link.dart';
 import 'package:ign_itineraires/src/features/routing/domain/routing_models.dart';
 
 class RoutingController extends ChangeNotifier {
@@ -72,7 +73,12 @@ class RoutingController extends ChangeNotifier {
   bool get destinationIsFavorite =>
       destination != null && favorites.contains(destination);
 
-  Future<void> initialize() async {
+  Future<void> initialize({RouteLink? link}) async {
+    if (link != null) {
+      _start = link.start;
+      _destination = link.destination;
+      _mode = link.mode;
+    }
     try {
       final loaded = await Future.wait([
         _store.loadFavorites(),
@@ -96,12 +102,14 @@ class RoutingController extends ChangeNotifier {
           (queries.isNotEmpty || (loaded[1] as List<RecentRoute>).isNotEmpty)) {
         await _store.clearRecents();
       }
-      final lastStart = loaded[3] as Place?;
-      final lastDestination = loaded[4] as Place?;
-      final lastMode = loaded[5] as TravelMode?;
-      if (lastStart != null) _start = lastStart;
-      if (lastDestination != null) _destination = lastDestination;
-      if (lastMode != null) _mode = lastMode;
+      if (link == null) {
+        final lastStart = loaded[3] as Place?;
+        final lastDestination = loaded[4] as Place?;
+        final lastMode = loaded[5] as TravelMode?;
+        if (lastStart != null) _start = lastStart;
+        if (lastDestination != null) _destination = lastDestination;
+        if (lastMode != null) _mode = lastMode;
+      }
     } catch (_) {
       _favorites = const [];
       _recents = const [];
