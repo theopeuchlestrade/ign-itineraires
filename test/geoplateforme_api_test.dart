@@ -271,28 +271,47 @@ void main() {
     );
   });
 
-  test('maps low-level client failures to an offline message', () async {
-    final api = GeoplateformeApi(
-      client: MockClient((request) => throw http.ClientException('offline')),
-    );
+  for (final (detail, kind, message) in [
+    ('Failed host lookup: example.org', GeoplateformeFailureKind.dns, 'DNS'),
+    ('net::ERR_NAME_NOT_RESOLVED', GeoplateformeFailureKind.dns, 'DNS'),
+    (
+      'Connection refused',
+      GeoplateformeFailureKind.connectionRefused,
+      'refuse la connexion',
+    ),
+    (
+      'ECONNREFUSED',
+      GeoplateformeFailureKind.connectionRefused,
+      'refuse la connexion',
+    ),
+    (
+      'CERTIFICATE_VERIFY_FAILED',
+      GeoplateformeFailureKind.ssl,
+      'Connexion sécurisée',
+    ),
+    ('SSL error', GeoplateformeFailureKind.ssl, 'Connexion sécurisée'),
+    ('Connection timed out', GeoplateformeFailureKind.timeout, 'trop de temps'),
+    (
+      'Failed to fetch',
+      GeoplateformeFailureKind.offline,
+      'Connexion impossible',
+    ),
+  ]) {
+    test('maps client error "$detail" to $kind', () async {
+      final api = GeoplateformeApi(
+        client: MockClient((_) => throw http.ClientException(detail)),
+      );
 
-    expect(
-      () => api.searchPlaces('Paris'),
-      throwsA(
-        isA<GeoplateformeException>()
-            .having(
-              (error) => error.kind,
-              'kind',
-              GeoplateformeFailureKind.offline,
-            )
-            .having(
-              (error) => error.message,
-              'message',
-              contains('Connexion impossible'),
-            ),
-      ),
-    );
-  });
+      await expectLater(
+        api.searchPlaces('Paris'),
+        throwsA(
+          isA<GeoplateformeException>()
+              .having((error) => error.kind, 'kind', kind)
+              .having((error) => error.message, 'message', contains(message)),
+        ),
+      );
+    });
+  }
 
   test('rejects invalid route coordinates and metrics', () async {
     final api = GeoplateformeApi(
