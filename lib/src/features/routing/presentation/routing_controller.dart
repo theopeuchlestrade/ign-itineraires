@@ -21,6 +21,7 @@ class RoutingController extends ChangeNotifier {
   RoutePlan? _route;
   List<Place> _favorites = const [];
   List<RecentRoute> _recents = const [];
+  List<String> _searches = const [];
   bool _historyEnabled = false;
   bool _locating = false;
   bool _calculating = false;
@@ -44,6 +45,7 @@ class RoutingController extends ChangeNotifier {
   RoutePlan? get route => _route;
   List<Place> get favorites => _favorites;
   List<RecentRoute> get recents => _recents;
+  List<String> get searches => _searches;
   bool get historyEnabled => _historyEnabled;
   bool get locating => _locating;
   bool get calculating => _calculating;
@@ -85,13 +87,19 @@ class RoutingController extends ChangeNotifier {
         _store.loadLastStart(),
         _store.loadLastDestination(),
         _store.loadLastMode(),
+        _store.loadSearches(),
       ]);
       _favorites = List<Place>.unmodifiable(loaded[0] as List<Place>);
       _historyEnabled = loaded[2] as bool;
       _recents = historyEnabled
           ? List<RecentRoute>.unmodifiable(loaded[1] as List<RecentRoute>)
           : const [];
-      if (!historyEnabled && (loaded[1] as List<RecentRoute>).isNotEmpty) {
+      final queries = loaded[6] as List<String>;
+      _searches = historyEnabled
+          ? List.unmodifiable(queries.take(10))
+          : const [];
+      if (!historyEnabled &&
+          (queries.isNotEmpty || (loaded[1] as List<RecentRoute>).isNotEmpty)) {
         await _store.clearRecents();
       }
       if (link == null) {
@@ -105,13 +113,35 @@ class RoutingController extends ChangeNotifier {
     } catch (_) {
       _favorites = const [];
       _recents = const [];
+      _searches = const [];
       _historyEnabled = false;
     }
     _notify();
   }
 
   Future<List<Place>> search(String query) {
+    final text = query.trim();
+    if (historyEnabled && !historyMutationInProgress && text.length >= 3) {
+      unawaited(_recordSearch(text));
+    }
     return _api.searchPlaces(query);
+  }
+
+  Future<void> _recordSearch(String text) async {
+    try {
+      await _queueHistoryOperation(() async {
+        final key = text.toLowerCase();
+        final updated = [
+          text,
+          ..._searches.where((q) => q.toLowerCase() != key).take(9),
+        ];
+        await _store.saveSearches(updated);
+        _searches = List.unmodifiable(updated);
+        _notify();
+      });
+    } catch (_) {
+      // Local storage failures should not interrupt address lookup.
+    }
   }
 
   void setStart(Place? place) {
@@ -347,7 +377,10 @@ class RoutingController extends ChangeNotifier {
         if (!enabled) await _store.clearRecents();
         await _store.saveHistoryEnabled(enabled);
         _historyEnabled = enabled;
-        if (!enabled) _recents = const [];
+        if (!enabled) {
+          _recents = const [];
+          _searches = const [];
+        }
       });
     } catch (_) {
       _showError('La préférence d’historique n’a pas pu être enregistrée.');
@@ -367,6 +400,7 @@ class RoutingController extends ChangeNotifier {
       await _queueHistoryOperation(() async {
         await _store.clearRecents();
         _recents = const [];
+        _searches = const [];
       });
     } catch (_) {
       _showError('L’historique n’a pas pu être effacé.');

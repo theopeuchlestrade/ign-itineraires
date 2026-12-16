@@ -138,6 +138,16 @@ class FakeDeviceLocation implements DeviceLocationGateway {
 class MemoryRouteStore implements LocalRouteStore {
   List<Place> favorites = [];
   List<RecentRoute> recents = [];
+  List<String> searches = [];
+
+  @override
+  Future<List<String>> loadSearches() async => List.of(searches);
+
+  @override
+  Future<void> saveSearches(List<String> queries) async {
+    searches = List.of(queries);
+  }
+
   bool historyEnabled = false;
   bool voiceEnabled = true;
   Object? clearRecentsError;
@@ -160,6 +170,7 @@ class MemoryRouteStore implements LocalRouteStore {
     await clearRecentsGate?.future;
     if (clearRecentsError case final error?) throw error;
     recents = [];
+    searches = [];
   }
 
   @override

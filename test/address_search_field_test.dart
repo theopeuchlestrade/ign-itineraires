@@ -9,6 +9,29 @@ import 'package:ign_itineraires/src/features/routing/presentation/widgets/addres
 import 'support/test_fixtures.dart';
 
 void main() {
+  for (final compact in [false, true]) {
+    testWidgets('replays a recent search (compact: $compact)', (tester) async {
+      if (compact) await _useCompactSurface(tester, const Size(390, 844));
+      final calls = <String>[];
+      await tester.pumpWidget(
+        _host((query) async {
+          calls.add(query);
+          return const [parisStart];
+        }, searches: const ['Paris']),
+      );
+      expect(find.text('Recherches récentes'), findsNothing);
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(find.text('Recherches récentes'), findsOneWidget);
+      expect(calls, isEmpty);
+      await tester.tap(find.text('Paris'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Recherches récentes'), findsNothing);
+      expect(find.text('Paris'), findsOneWidget);
+      expect(calls, ['Paris']);
+    });
+  }
+
   testWidgets('waits for three characters and the debounce delay', (
     tester,
   ) async {
@@ -315,6 +338,7 @@ void main() {
 
 Widget _host(
   Future<List<Place>> Function(String) search, {
+  List<String> searches = const [],
   ValueChanged<Place?>? onChanged,
   Place? value,
 }) {
@@ -325,6 +349,7 @@ Widget _host(
         icon: Icons.trip_origin,
         value: value,
         search: search,
+        searches: searches,
         onChanged: onChanged ?? (_) {},
       ),
     ),

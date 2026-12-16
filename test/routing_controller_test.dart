@@ -29,6 +29,38 @@ void main() {
     await harness.dispose();
   });
 
+  test('keeps only ten distinct queries while opted in', () async {
+    await controller.search('Bordeaux');
+    await Future<void>.delayed(Duration.zero);
+    expect(harness.store.searches, isEmpty);
+    await controller.setHistoryEnabled(true);
+    for (var i = 0; i < 11; i++) {
+      await controller.search('Rue $i');
+    }
+    await controller.search('  RUE 3 ');
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.searches, [
+      'RUE 3',
+      for (var i = 10; i > 0; i--)
+        if (i != 3) 'Rue $i',
+    ]);
+    expect(harness.store.searches, controller.searches);
+    await controller.setHistoryEnabled(false);
+    expect(harness.store.searches, isEmpty);
+    expect(controller.searches, isEmpty);
+  });
+
+  test('clearing history removes loaded and pending searches', () async {
+    harness.store.historyEnabled = true;
+    harness.store.searches = ['Lyon'];
+    await controller.initialize();
+    expect(controller.searches, ['Lyon']);
+    await controller.search('Paris');
+    await controller.clearRecents();
+    expect(controller.searches, isEmpty);
+    expect(harness.store.searches, isEmpty);
+  });
+
   test('initializes local data without requesting GPS permission', () async {
     harness.store.favorites = [parisDestination];
     harness.store.historyEnabled = true;
