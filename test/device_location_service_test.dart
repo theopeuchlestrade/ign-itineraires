@@ -118,6 +118,39 @@ void main() {
     },
   );
 
+  testWidgets('releases browser watches at rest and cancels pending restarts', (
+    tester,
+  ) async {
+    final source = StreamController<Position>.broadcast();
+    platform.positionStream = source;
+    service = DeviceLocationService(
+      stationaryWatchDelay: const Duration(seconds: 3),
+    );
+    final subscription = service.watchPositions(TravelMode.car).listen((_) {});
+    Future<void> send(double speed) async {
+      source.add(_FakeGeolocator.positionAt(DateTime.now(), speed: speed));
+      await tester.pump();
+    }
+
+    await send(0);
+    await send(0);
+    await send(0);
+    expect(source.hasListener, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    expect(source.hasListener, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(source.hasListener, isTrue);
+    await send(2);
+    expect(platform.lastSettings?.distanceFilter, 5);
+    await send(0);
+    await send(0);
+    await send(0);
+    await subscription.cancel();
+    await tester.pump(const Duration(seconds: 3));
+    expect(source.hasListener, isFalse);
+    await source.close();
+  });
+
   for (final mode in TravelMode.values) {
     test('adapts $mode guidance after three consecutive slow fixes', () async {
       final source = StreamController<Position>.broadcast();

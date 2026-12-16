@@ -31,11 +31,13 @@ class DeviceLocationException implements Exception {
 class DeviceLocationService implements DeviceLocationGateway {
   DeviceLocationService({
     DateTime Function()? now,
+    this.stationaryWatchDelay = kIsWeb ? const Duration(seconds: 3) : null,
     this.precisionCacheDuration = const Duration(seconds: 2),
   }) : _now = now ?? DateTime.now;
 
   final DateTime Function() _now;
   final Duration precisionCacheDuration;
+  final Duration? stationaryWatchDelay;
   LocationPrecision _precision = LocationPrecision.unknown;
   DateTime? _precisionReadAt;
   Future<LocationPrecision>? _pendingPrecisionRead;
@@ -113,15 +115,15 @@ class DeviceLocationService implements DeviceLocationGateway {
                 final next = slowFixes >= 3;
                 // Browsers cannot configure a watch interval. Release the
                 // watch between stationary fixes and request a fresh fix.
-                final waitForNextFix = kIsWeb && next;
-                if (stationary == next && !waitForNextFix) return;
+                final delay = next ? stationaryWatchDelay : null;
+                if (stationary == next && delay == null) return;
                 stationary = next;
                 // Geolocator caches its stream until the last listener detaches.
                 try {
                   await subscription.cancel();
                   if (cancelled) return;
-                  if (waitForNextFix) {
-                    nextWatch = Timer(const Duration(seconds: 3), start);
+                  if (delay != null) {
+                    nextWatch = Timer(delay, start);
                   } else {
                     start();
                   }
