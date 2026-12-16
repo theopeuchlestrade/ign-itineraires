@@ -120,6 +120,12 @@ Do not include personal addresses, routes, precise locations, or device logs con
 
 ## Pull Requests
 
+The required `IGN Itineraires CI` check must pass before merging. When
+`main` advances, update your branch if there are conflicts or if intervening
+changes affect the same behavior. Resolve conflicts and wait for CI on the
+updated branch. Unrelated changes on `main` need no branch update.
+CI runs again on `main` after merging.
+
 - Describe the context, behavior change, privacy impact, and verification.
 - Keep patches focused and add tests for changed behavior.
 - Use a title or squash commit that can become a clear release note. Conventional Commit titles are preferred, for example:
