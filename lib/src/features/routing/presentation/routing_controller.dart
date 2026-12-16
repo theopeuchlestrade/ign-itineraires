@@ -94,13 +94,14 @@ class RoutingController extends ChangeNotifier {
       if (!historyEnabled && (loaded[1] as List<RecentRoute>).isNotEmpty) {
         await _store.clearRecents();
       }
-      final lastStart = loaded[3] as Place?;
-      final lastDestination = loaded[4] as Place?;
-      final lastMode = loaded[5] as TravelMode?;
-      if (link == null && lastStart != null) _start = lastStart;
-      if (link == null && lastDestination != null)
-        _destination = lastDestination;
-      if (link == null && lastMode != null) _mode = lastMode;
+      if (link == null) {
+        final lastStart = loaded[3] as Place?;
+        final lastDestination = loaded[4] as Place?;
+        final lastMode = loaded[5] as TravelMode?;
+        if (lastStart != null) _start = lastStart;
+        if (lastDestination != null) _destination = lastDestination;
+        if (lastMode != null) _mode = lastMode;
+      }
     } catch (_) {
       _favorites = const [];
       _recents = const [];
