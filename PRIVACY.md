@@ -32,10 +32,11 @@ Search does not transmit the current position to rank results. Route calculation
 - Up to twenty favorite destinations;
 - Voice activation preference;
 - History activation;
-- Maximum ten recent trips if history is enabled.
+- Up to ten recent trips and ten unique address queries if history is enabled.
+  A query is recorded when the address lookup starts, even without a selection.
 
 History is disabled by default. Disabling it or using the clear-history action
-deletes locally stored trips after any in-flight history write has finished.
+deletes locally stored trips and queries after any in-flight history write has finished.
 Route calculations already in progress when deletion is requested cannot
 repopulate the history.
 

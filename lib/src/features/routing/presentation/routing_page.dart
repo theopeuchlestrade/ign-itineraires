@@ -249,8 +249,8 @@ class _RoutingPageState extends State<RoutingPage> {
                 secondary: const Icon(Icons.history),
                 title: const Text('Mémoriser les trajets récents'),
                 subtitle: const Text(
-                  'Désactivé par défaut. Les dix derniers trajets restent '
-                  'uniquement sur cet appareil.',
+                  'Désactivé par défaut. Les dix derniers trajets et les dix '
+                  'dernières recherches restent sur cet appareil.',
                 ),
                 value: _controller.historyEnabled,
                 onChanged: _controller.historyMutationInProgress
@@ -265,7 +265,8 @@ class _RoutingPageState extends State<RoutingPage> {
                     'locaux sont supprimés lorsque cette option est désactivée.',
                   ),
                 )
-              else if (_controller.recents.isEmpty)
+              else if (_controller.recents.isEmpty &&
+                  _controller.searches.isEmpty)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(24, 12, 24, 28),
                   child: Text('Aucun trajet récent'),

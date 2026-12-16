@@ -13,11 +13,13 @@ class AddressSearchField extends StatefulWidget {
     required this.icon,
     required this.value,
     required this.search,
+    this.searches = const [],
     required this.onChanged,
     this.onUseCurrentLocation,
     this.locating = false,
   });
 
+  final List<String> searches;
   final String label;
   final IconData icon;
   final Place? value;
@@ -136,6 +138,7 @@ class _AddressSearchFieldState extends State<AddressSearchField> {
         icon: widget.icon,
         value: widget.value,
         search: widget.search,
+        searches: widget.searches,
       ),
     );
     _mobileSheetOpen = false;
@@ -176,7 +179,7 @@ class _AddressSearchFieldState extends State<AddressSearchField> {
     return TapRegion(
       onTapOutside: (_) => _dismissSearch(),
       child: AnimatedBuilder(
-        animation: _searchSession,
+        animation: Listenable.merge([_searchSession, _focusNode]),
         builder: (context, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -213,7 +216,17 @@ class _AddressSearchFieldState extends State<AddressSearchField> {
                 ),
               ),
             ),
-            if (_searchSession.suggestions.isNotEmpty)
+            if (_focusNode.hasFocus &&
+                _controller.text.isEmpty &&
+                widget.searches.isNotEmpty)
+              _RecentSearches(
+                queries: widget.searches,
+                onTap: (query) {
+                  _setControllerText(query);
+                  _onTextChanged(query);
+                },
+              )
+            else if (_searchSession.suggestions.isNotEmpty)
               _InlineSuggestions(session: _searchSession, onSelected: _select)
             else if (_searchSession.statusMessage case final message?)
               Semantics(
@@ -246,6 +259,35 @@ class _AddressSearchFieldState extends State<AddressSearchField> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.my_location),
+    );
+  }
+}
+
+class _RecentSearches extends StatelessWidget {
+  const _RecentSearches({required this.queries, required this.onTap});
+
+  final List<String> queries;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 230),
+      child: ListView(
+        shrinkWrap: true,
+        primary: false,
+        padding: EdgeInsets.zero,
+        children: [
+          const Text('Recherches récentes'),
+          for (final query in queries)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.history),
+              title: Text(query),
+              onTap: () => onTap(query),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -299,8 +341,10 @@ class _MobileAddressSearchSheet extends StatefulWidget {
     required this.icon,
     required this.value,
     required this.search,
+    this.searches = const [],
   });
 
+  final List<String> searches;
   final String label;
   final IconData icon;
   final Place? value;
@@ -466,12 +510,28 @@ class _MobileAddressSearchSheetState extends State<_MobileAddressSearchSheet> {
                   const SizedBox(height: 12),
                   Expanded(
                     child: AnimatedBuilder(
-                      animation: _searchSession,
-                      builder: (context, _) => _MobileSearchResults(
-                        query: _controller.text,
-                        session: _searchSession,
-                        onSelected: _select,
-                      ),
+                      animation: Listenable.merge([_searchSession, _focusNode]),
+                      builder: (context, _) =>
+                          _focusNode.hasFocus &&
+                              _controller.text.isEmpty &&
+                              widget.searches.isNotEmpty
+                          ? _RecentSearches(
+                              queries: widget.searches,
+                              onTap: (query) {
+                                _controller.value = TextEditingValue(
+                                  text: query,
+                                  selection: TextSelection.collapsed(
+                                    offset: query.length,
+                                  ),
+                                );
+                                _onTextChanged(query);
+                              },
+                            )
+                          : _MobileSearchResults(
+                              query: _controller.text,
+                              session: _searchSession,
+                              onSelected: _select,
+                            ),
                     ),
                   ),
                 ],

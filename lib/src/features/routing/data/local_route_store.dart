@@ -16,6 +16,10 @@ abstract interface class LocalRouteStore {
 
   Future<void> saveHistoryEnabled(bool enabled);
 
+  Future<List<String>> loadSearches();
+
+  Future<void> saveSearches(List<String> queries);
+
   Future<void> clearRecents();
 
   Future<bool> loadVoiceEnabled();
@@ -48,6 +52,7 @@ class LocalStoreException implements Exception {
 
 class SharedPreferencesRouteStore implements LocalRouteStore {
   static const _favoritesKey = 'favorite_places_v1';
+  static const _searchesKey = 'recent_searches_v1';
   static const _recentsKey = 'recent_routes_v1';
   static const _historyEnabledKey = 'route_history_enabled_v1';
   static const _voiceEnabledKey = 'navigation_voice_enabled_v1';
@@ -108,8 +113,21 @@ class SharedPreferencesRouteStore implements LocalRouteStore {
   }
 
   @override
+  Future<List<String>> loadSearches() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getStringList(_searchesKey) ?? const [];
+  }
+
+  @override
+  Future<void> saveSearches(List<String> queries) async {
+    final preferences = await SharedPreferences.getInstance();
+    _requireSaved(await preferences.setStringList(_searchesKey, queries));
+  }
+
+  @override
   Future<void> clearRecents() async {
     final preferences = await SharedPreferences.getInstance();
+    _requireSaved(await preferences.remove(_searchesKey));
     _requireSaved(await preferences.remove(_recentsKey));
   }
 

@@ -13,6 +13,17 @@ void main() {
     store = SharedPreferencesRouteStore();
   });
 
+  test('persists and erases recent searches alongside trips', () async {
+    expect(await store.loadSearches(), isEmpty);
+    await store.saveSearches(['Paris', 'Lyon']);
+    expect(await SharedPreferencesRouteStore().loadSearches(), [
+      'Paris',
+      'Lyon',
+    ]);
+    await store.clearRecents();
+    expect(await store.loadSearches(), isEmpty);
+  });
+
   test('route history is disabled by default', () async {
     expect(await store.loadHistoryEnabled(), isFalse);
   });

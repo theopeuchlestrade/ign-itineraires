@@ -308,6 +308,12 @@ class _FakeStore implements LocalRouteStore {
   Object? saveVoiceError;
 
   @override
+  Future<List<String>> loadSearches() async => const [];
+
+  @override
+  Future<void> saveSearches(List<String> queries) async {}
+
+  @override
   Future<void> clearRecents() async {}
 
   @override
